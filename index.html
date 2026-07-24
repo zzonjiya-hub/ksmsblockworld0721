@@ -1,0 +1,1099 @@
+<!-- Copyright (c) Hyeonji-Cho. All rights reserved. Any unauthorized modification, redistribution, or copying, for commercial or non-commercial purposes, is strictly prohibited. -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>KSMS 블록 세상</title>
+    <!-- Tailwind CSS 및 FontAwesome 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js 및 OrbitControls 로드 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght=400;700;900&display=swap');
+        
+        html, body {
+            height: 100%;
+            height: -webkit-fill-available;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #0f172a;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        #game-container {
+            width: 100%;
+            height: 100%;
+            height: -webkit-fill-available;
+        }
+        
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            touch-action: none;
+        }
+        
+        .hotbar-slot {
+            transition: all 0.15s ease;
+        }
+        .hotbar-slot.active {
+            border-color: #ffffff !important;
+            transform: scale(1.1);
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.8);
+            z-index: 10;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #f43f5e;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="text-white overflow-hidden w-full fixed">
+
+<div id="damage-flash" class="fixed inset-0 pointer-events-none opacity-0 z-40" style="background-color: rgba(255, 0, 0, 0.3); transition: opacity 0.075s;"></div>
+
+<div id="setup-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#8bcbf9] px-4">
+    <div class="bg-[#59893d] border-[6px] border-[#466d2e] p-8 rounded-2xl max-w-md w-full text-center shadow-2xl relative">
+        <div class="flex justify-center mb-5 gap-3 items-center">
+            <svg width="44" height="44" viewBox="0 0 64 64" class="shadow-md rounded" style="image-rendering: pixelated;">
+                <rect x="0" y="0" width="64" height="64" fill="#db9c7b"/>
+                <rect x="0" y="0" width="64" height="16" fill="#4a2c11"/>
+                <rect x="0" y="16" width="16" height="8" fill="#4a2c11"/>
+                <rect x="48" y="16" width="16" height="8" fill="#4a2c11"/>
+                <rect x="8" y="32" width="16" height="8" fill="#ffffff"/>
+                <rect x="40" y="32" width="16" height="8" fill="#ffffff"/>
+                <rect x="16" y="32" width="8" height="8" fill="#2633a1"/>
+                <rect x="40" y="32" width="8" height="8" fill="#2633a1"/>
+                <rect x="24" y="36" width="16" height="12" fill="#c4815a"/>
+                <rect x="16" y="48" width="32" height="8" fill="#5c3e21"/>
+                <rect x="24" y="52" width="16" height="4" fill="#a65141"/>
+            </svg>
+            <h1 class="text-2xl md:text-3xl font-black tracking-wider text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]">KSMS 블록 세상</h1>
+        </div>
+        
+        <div class="mb-6 relative">
+            <input type="text" id="username-input" placeholder="이름을 적어주세요" maxlength="12" autofocus
+                   class="w-full bg-[#3d6328] border-4 border-[#2b471b] rounded-lg px-4 py-3 text-white text-lg font-bold text-center focus:outline-none focus:border-yellow-400 placeholder-white/60 transition-all shadow-inner">
+            <p id="error-msg" class="text-rose-200 text-xs font-bold mt-2 hidden"><i class="fa-solid fa-triangle-exclamation mr-1"></i>이름을 한 글자 이상 입력해 주세요!</p>
+        </div>
+        
+        <button id="start-btn" 
+                class="w-full bg-[#fcd34d] hover:bg-[#fbbf24] active:bg-[#f59e0b] text-orange-600 font-extrabold text-xl py-3.5 rounded-lg border-b-4 border-[#d97706] shadow-md active:border-b-0 active:translate-y-1 transition-all">
+            블록 세상 들어가기
+        </button>
+    </div>
+</div>
+
+<div id="game-container" class="relative hidden">
+    <div class="absolute top-0 left-0 right-0 h-12 bg-[#210508]/90 border-b border-rose-900/40 flex items-center justify-between px-4 z-40 backdrop-blur-sm">
+        <div class="flex items-center gap-4 flex-shrink-0">
+            <div class="text-white font-black tracking-wider text-sm flex items-center gap-2">
+                <svg width="22" height="22" viewBox="0 0 64 64" class="rounded-sm flex-shrink-0" style="image-rendering: pixelated;">
+                    <rect x="0" y="0" width="64" height="64" fill="#db9c7b"/>
+                    <rect x="0" y="0" width="64" height="16" fill="#4a2c11"/>
+                    <rect x="0" y="16" width="16" height="8" fill="#4a2c11"/>
+                    <rect x="48" y="16" width="16" height="8" fill="#4a2c11"/>
+                    <rect x="8" y="32" width="16" height="8" fill="#ffffff"/>
+                    <rect x="40" y="32" width="16" height="8" fill="#ffffff"/>
+                    <rect x="16" y="32" width="8" height="8" fill="#2633a1"/>
+                    <rect x="40" y="32" width="8" height="8" fill="#2633a1"/>
+                    <rect x="24" y="36" width="16" height="12" fill="#c4815a"/>
+                    <rect x="16" y="48" width="32" height="8" fill="#5c3e21"/>
+                    <rect x="24" y="52" width="16" height="4" fill="#a65141"/>
+                </svg>
+                <span class="text-white font-black tracking-wider text-xs sm:text-sm whitespace-nowrap">KSMS 블록 세상</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-rose-950/40 border border-rose-900/30 rounded-full px-3 py-1 pointer-events-auto text-rose-300">
+                <i class="fa-solid fa-minus text-xs" title="축소"></i>
+                <input id="zoom-slider" type="range" min="4" max="15" step="0.1" value="9.5" class="w-16 sm:w-28 accent-rose-500 bg-rose-950 h-1 rounded-lg appearance-none cursor-pointer">
+                <i class="fa-solid fa-plus text-xs" title="확대"></i>
+            </div>
+        </div>
+        
+        <div class="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
+            <button id="view-toggle-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors shadow-md pointer-events-auto" title="1인칭/3인칭 시점 전환">
+                <i id="view-toggle-icon" class="fa-solid fa-eye text-sm"></i>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <input type="file" id="file-input" class="hidden" accept=".ksms">
+            
+            <button id="load-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors pointer-events-auto shadow-md" title="블록 로드">
+                <i class="fa-solid fa-folder-open text-sm"></i>
+            </button>
+            <button id="save-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors pointer-events-auto shadow-md" title="블록 저장">
+                <i class="fa-solid fa-download text-sm"></i>
+            </button>
+            <button id="capture-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors shadow-md pointer-events-auto" title="이미지 저장">
+                <i class="fa-solid fa-camera text-sm"></i>
+            </button>
+            <button id="photo-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors shadow-md pointer-events-auto" title="새 탭에서 이미지 열기">
+                <i class="fa-solid fa-image text-sm"></i>
+            </button>
+            <button id="fullscreen-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors shadow-md pointer-events-auto" title="전체화면">
+                <i class="fa-solid fa-expand text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <canvas id="game-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+
+    <div class="absolute bottom-[33%] left-12 z-20 pointer-events-auto block touch-none">
+        <div id="mobile-joystick" class="w-32 h-32 bg-slate-850/40 border-4 border-slate-600/60 rounded-xl relative flex items-center justify-center backdrop-blur-xs shadow-xl">
+            <div class="absolute w-12 h-12 bg-slate-500/30 border border-slate-400/40 rounded-md"></div>
+            <div id="joystick-knob" class="w-14 h-14 bg-slate-300/65 border-2 border-white/80 rounded-lg absolute transition-all duration-75 shadow-lg flex items-center justify-center">
+                <div class="w-6 h-6 bg-slate-500/80 rounded-xs"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="absolute bottom-[33%] right-12 z-20 flex flex-col gap-3.5 items-center touch-none pointer-events-auto">
+        <button id="mobile-jump-btn" class="w-16 h-16 bg-slate-850/40 border-4 border-slate-600/60 rounded-xl flex items-center justify-center shadow-lg active:scale-90 transition-all select-none" title="점프">
+            <i class="fa-solid fa-arrow-up text-xl text-white/80"></i>
+        </button>
+        <button id="mobile-crouch-btn" class="w-16 h-16 bg-slate-850/40 border-4 border-slate-600/60 rounded-xl flex items-center justify-center shadow-lg active:scale-90 transition-all select-none" title="기어가기">
+            <i class="fa-solid fa-arrow-down text-xl text-white/80"></i>
+        </button>
+    </div>
+
+    <div id="hotbar-wrapper" class="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-30 w-[95%] max-w-2xl px-2">
+        <div id="hotbar-container" class="bg-slate-850/40 border-4 border-slate-600/60 rounded-xl p-1.5 flex items-center justify-between gap-1 shadow-2xl backdrop-blur-xs overflow-x-auto pointer-events-auto">
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="0" data-type="block" data-value="#FF0000" title="빨간색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner" style="background-color: #FF0000;"></span>
+            </button>
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="1" data-type="block" data-value="#FFA500" title="오렌지색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner" style="background-color: #FFA500;"></span>
+            </button>
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="2" data-type="block" data-value="#FFFF00" title="노란색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner" style="background-color: #FFFF00;"></span>
+            </button>
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="3" data-type="block" data-value="#008000" title="초록색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner" style="background-color: #008000;"></span>
+            </button>
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="4" data-type="block" data-value="#0000FF" title="파란색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner" style="background-color: #0000FF;"></span>
+            </button>
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="5" data-type="block" data-value="#4B0082" title="남색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner" style="background-color: #4B0082;"></span>
+            </button>
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="6" data-type="block" data-value="#800080" title="보라색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner" style="background-color: #800080;"></span>
+            </button>
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="7" data-type="block" data-value="#FFFFFF" title="흰색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner border border-slate-300" style="background-color: #FFFFFF;"></span>
+            </button>
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="8" data-type="block" data-value="#808080" title="회색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner" style="background-color: #808080;"></span>
+            </button>
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0" data-index="9" data-type="block" data-value="#222222" title="검정색 블록">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded shadow-inner" style="background-color: #222222;"></span>
+            </button>
+            
+            <button class="hotbar-slot w-10 h-10 md:w-12 md:h-12 rounded-lg border-2 border-slate-600/40 bg-slate-800/10 flex items-center justify-center active:scale-95 flex-shrink-0 relative" data-index="10" data-type="eraser" title="블록 삭제">
+                <span class="w-7 h-7 md:w-8 md:h-8 rounded border-[3px] border-red-500 relative overflow-hidden" style="background-color: transparent;">
+                    <div class="absolute inset-0 bg-red-500 w-[3px] h-[150%] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rotate-45 shadow-sm"></div>
+                </span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function(){
+    var _0x5a1f = [
+        '\x63\x6f\x6e\x74\x65\x78\x74\x6d\x65\x6e\x75',
+        '\x73\x65\x6c\x65\x63\x74\x73\x74\x61\x72\x74',
+        '\x6b\x65\x79\x64\x6f\x77\x6e',
+        '\x46\x31\x32',
+        '\x70\x72\x65\x76\x65\x6e\x74\x44\x65\x66\x61\x75\x6c\x74',
+        '\x73\x74\x6f\x70\x50\x72\x6f\x70\x61\x67\x61\x74\x69\x6f\x6e',
+        '\x44\x4f\x4d\x43\x6f\x6e\x74\x65\x6e\x74\x4c\x6f\x61\x64\x65\x64',
+        '\x75\x73\x65\x72\x6e\x61\x6d\x65\x2d\x69\x6e\x70\x75\x74',
+        '\x67\x65\x74\x45\x6c\x65\x6d\x65\x6e\x74\x42\x79\x49\x64',
+        '\x66\x6f\x63\x75\x73'
+    ];
+    var _0x4d12 = function(_0x2d3a, _0x3e1b) {
+        return _0x5a1f[_0x2d3a];
+    };
+
+    window['addEventListener'](_0x4d12(0), function(_0x1a2b) { _0x1a2b[_0x4d12(4)](); });
+    window['addEventListener'](_0x4d12(1), function(_0x1a2b) { _0x1a2b[_0x4d12(4)](); });
+    window['addEventListener'](_0x4d12(2), function(_0x1a2b) {
+        var _0x3b2c = _0x1a2b['key'] || _0x1a2b['code'];
+        var _0x1f2e = _0x1a2b['ctrlKey'] || _0x1a2b['metaKey'];
+        var _0x5c3d = _0x1a2b['shiftKey'];
+        
+        if (_0x3b2c === _0x4d12(3)) {
+            _0x1a2b[_0x4d12(4)]();
+            _0x1a2b[_0x4d12(5)]();
+            return false;
+        }
+        if (_0x1f2e && _0x5c3d && (_0x3b2c === 'I' || _0x3b2c === 'i' || _0x3b2c === 'J' || _0x3b2c === 'j' || _0x3b2c === 'C' || _0x3b2c === 'c')) {
+            _0x1a2b[_0x4d12(4)]();
+            _0x1a2b[_0x4d12(5)]();
+            return false;
+        }
+        if (_0x1f2e && (_0x3b2c === 'U' || _0x3b2c === 'u' || _0x3b2c === 'S' || _0x3b2c === 's')) {
+            _0x1a2b[_0x4d12(4)]();
+            _0x1a2b[_0x4d12(5)]();
+            return false;
+        }
+    });
+
+    if (typeof tailwind !== 'undefined') {
+        tailwind['config'] = {
+            'theme': {
+                'extend': {
+                    'fontFamily': {
+                        'sans': ['"Noto Sans KR"', 'sans-serif']
+                    }
+                }
+            }
+        };
+    }
+
+    window['addEventListener'](_0x4d12(6), function() {
+        var _0x10a2 = document[_0x4d12(8)](_0x4d12(7));
+        if (_0x10a2) _0x10a2[_0x4d12(9)]();
+    });
+
+    var _0x30a1 = 120, _0x2a9b = 120, _0x1d8e = 60;
+    var _0x4e7c = _0x30a1 * _0x2a9b * _0x1d8e;
+    var _0x12d3 = _0x30a1 / 2, _0x54b1 = _0x2a9b / 2, _0x2f8a = 120;
+    var _0x9b1c = new Uint8Array(_0x4e7c);
+
+    var _0x3f1a = [
+        "#000000", "#FF0000", "#FFA500", "#FFFF00", "#008000", "#0000FF",
+        "#4B0082", "#800080", "#FFFFFF", "#808080", "#222222"
+    ];
+
+    function _0x11ab() { this['ctx'] = null; }
+    _0x11ab['prototype']['init'] = function() {
+        if (!this['ctx']) this['ctx'] = new (window['AudioContext'] || window['webkitAudioContext'])();
+    };
+    _0x11ab['prototype']['playPlace'] = function() {
+        this['init'](); if (!this['ctx']) return;
+        var _0x5f2d = this['ctx']['createOscillator'](), _0x2e1a = this['ctx']['createGain']();
+        _0x5f2d['connect'](_0x2e1a); _0x2e1a['connect'](this['ctx']['destination']);
+        _0x5f2d['type'] = 'triangle'; _0x5f2d['frequency']['setValueAtTime'](150, this['ctx']['currentTime']);
+        _0x5f2d['frequency']['exponentialRampToValueAtTime'](40, this['ctx']['currentTime'] + 0.15);
+        _0x2e1a['gain']['setValueAtTime'](0.3, this['ctx']['currentTime']);
+        _0x2e1a['gain']['exponentialRampToValueAtTime'](0.01, this['ctx']['currentTime'] + 0.15);
+        _0x5f2d['start'](); _0x5f2d['stop'](this['ctx']['currentTime'] + 0.15);
+    };
+    _0x11ab['prototype']['playBreak'] = function() {
+        this['init'](); if (!this['ctx']) return;
+        var _0x4c2f = this['ctx']['sampleRate'] * 0.1;
+        var _0x1e3a = this['ctx']['createBuffer'](1, _0x4c2f, this['ctx']['sampleRate']);
+        var _0x3d2b = _0x1e3a['getChannelData'](0);
+        for (var _0x5a1e = 0; _0x5a1e < _0x4c2f; _0x5a1e++) _0x3d2b[_0x5a1e] = Math['random']() * 2 - 1;
+        var _0x2b4c = this['ctx']['createBufferSource'](); _0x2b4c['buffer'] = _0x1e3a;
+        var _0x1f5d = this['ctx']['createBiquadFilter'](); _0x1f5d['type'] = 'bandpass'; _0x1f5d['frequency']['value'] = 180;
+        var _0x4a3c = this['ctx']['createGain'](); _0x4a3c['gain']['setValueAtTime'](0.4, this['ctx']['currentTime']);
+        _0x4a3c['gain']['exponentialRampToValueAtTime'](0.01, this['ctx']['currentTime'] + 0.1);
+        _0x2b4c['connect'](_0x1f5d); _0x1f5d['connect'](_0x4a3c); _0x4a3c['connect'](this['ctx']['destination']);
+        _0x2b4c['start'](); _0x2b4c['stop'](this['ctx']['currentTime'] + 0.1);
+    };
+    var _0x18c4 = new _0x11ab();
+
+    var _0x4d8a, _0x2e9f, _0x1a7b, _0x3c8f;
+    var _0x5e2d;
+    var _0x2f11 = "Steve";
+    var _0x3e4a, _0x1f8b;
+    var _0x5a3d = false;
+    var _0x4c1e = "block", _0x2b7f = "#FF0000", _0x1d6c = 0;
+    var _0x3a8b = false;
+
+    var _0x14e5 = { 'w': false, 'a': false, 's': false, 'd': false, 'flyUp': false, 'flyDown': false };
+    var _0x29d8 = {
+        'position': new THREE['Vector3'](0, 0, 0),
+        'velocity': new THREE['Vector3'](0, 0, 0),
+        'speed': 0.1,
+        'gravity': 0.007,
+        'isGrounded': true,
+        'isCrawling': false,
+        'crawlProgress': 0,
+        'height': 1.0
+    };
+
+    var _0x4b2c = false;
+    var _0x1a3d = { 'x': 0, 'y': 0 };
+    var _0x2f4e = { 'x': 0, 'y': 0 };
+
+    var _0x5c1a = new THREE['Raycaster']();
+    var _0x3b2a = new THREE['Vector2'](0, 0);
+
+    var _0x1e8f = [];
+    var _0x4f2a = 100000;
+
+    function _0x2c1d(_0x1x, _0x2y, _0x3z) {
+        var _0x4x = Math['floor'](_0x1x + _0x12d3);
+        var _0x5y = Math['floor'](_0x2y);
+        var _0x6z = Math['floor'](_0x3z + _0x54b1);
+        if (_0x4x < 0 || _0x4x >= _0x30a1 || _0x5y < 0 || _0x5y >= _0x1d8e || _0x6z < 0 || _0x6z >= _0x2a9b) return -1;
+        return _0x4x + _0x6z * _0x30a1 + _0x5y * _0x30a1 * _0x2a9b;
+    }
+
+    function _0x3f2d(_0x1idx) {
+        var _0x2y = Math['floor'](_0x1idx / (_0x30a1 * _0x2a9b));
+        var _0x3rem = _0x1idx % (_0x30a1 * _0x2a9b);
+        var _0x4z = Math['floor'](_0x3rem / _0x30a1);
+        var _0x5x = _0x3rem % _0x30a1;
+        return {
+            'x': _0x5x - _0x12d3 + 0.5,
+            'y': _0x2y + 0.5,
+            'z': _0x4z - _0x54b1 + 0.5
+        };
+    }
+
+    function _0x5e1b(_0x1hex) {
+        var _0x2cv = document['createElement']('canvas');
+        _0x2cv['width'] = 64; _0x2cv['height'] = 64;
+        var _0x3cx = _0x2cv['getContext']('2d');
+        _0x3cx['fillStyle'] = _0x1hex;
+        _0x3cx['fillRect'](0, 0, 64, 64);
+        _0x3cx['fillStyle'] = 'rgba(255, 255, 255, 0.15)';
+        _0x3cx['fillRect'](0, 0, 64, 2); _0x3cx['fillRect'](0, 0, 2, 64);
+        _0x3cx['fillStyle'] = 'rgba(0, 0, 0, 0.25)';
+        _0x3cx['fillRect'](0, 62, 64, 2); _0x3cx['fillRect'](62, 0, 2, 64);
+        var _0x4tx = new THREE['CanvasTexture'](_0x2cv);
+        _0x4tx['magFilter'] = THREE['NearestFilter'];
+        _0x4tx['minFilter'] = THREE['NearestFilter'];
+        return _0x4tx;
+    }
+
+    function _0x4a2e() {
+        if (!_0x5a3d) return;
+        var _0x1cl = Array['from']({ 'length': 11 }, function() { return []; });
+        for (var _0x2i = 0; _0x2i < _0x4e7c; _0x2i++) {
+            var _0x3v = _0x9b1c[_0x2i];
+            if (_0x3v > 0 && _0x3v <= 10) _0x1cl[_0x3v]['push'](_0x2i);
+        }
+        var _0x4obj = new THREE['Object3D']();
+        for (var _0x5c = 1; _0x5c <= 10; _0x5c++) {
+            var _0x6im = _0x1e8f[_0x5c];
+            if (!_0x6im) continue;
+            var _0x7idx = _0x1cl[_0x5c];
+            var _0x8cnt = Math['min'](_0x7idx['length'], _0x4f2a);
+            _0x6im['count'] = _0x8cnt;
+            for (var _0x9j = 0; _0x9j < _0x8cnt; _0x9j++) {
+                var _0x10p = _0x3f2d(_0x7idx[_0x9j]);
+                _0x4obj['position']['set'](_0x10p['x'], _0x10p['y'], _0x10p['z']);
+                _0x4obj['updateMatrix']();
+                _0x6im['setMatrixAt'](_0x9j, _0x4obj['matrix']);
+            }
+            _0x6im['instanceMatrix']['needsUpdate'] = true;
+        }
+    }
+
+    function _0x2d4f() {
+        var _0x1m = [];
+        var _0x2f = ['right', 'left', 'top', 'bottom', 'front', 'back'];
+        _0x2f['forEach'](function(_0x3fc) {
+            var _0x4c = document['createElement']('canvas');
+            _0x4c['width'] = 64; _0x4c['height'] = 64;
+            var _0x5x = _0x4c['getContext']('2d');
+            if (_0x3fc === 'top') { _0x5x['fillStyle'] = '#4a2c11'; _0x5x['fillRect'](0, 0, 64, 64); }
+            else if (_0x3fc === 'bottom') { _0x5x['fillStyle'] = '#db9c7b'; _0x5x['fillRect'](0, 0, 64, 64); }
+            else if (_0x3fc === 'front') {
+                _0x5x['fillStyle'] = '#db9c7b'; _0x5x['fillRect'](0, 0, 64, 64);
+                _0x5x['fillStyle'] = '#4a2c11'; _0x5x['fillRect'](0, 0, 64, 16); _0x5x['fillRect'](0, 16, 16, 8); _0x5x['fillRect'](48, 16, 16, 8);
+                _0x5x['fillStyle'] = '#ffffff'; _0x5x['fillRect'](8, 32, 16, 8); _0x5x['fillRect'](40, 32, 16, 8);
+                _0x5x['fillStyle'] = '#2633a1'; _0x5x['fillRect'](16, 32, 8, 8); _0x5x['fillRect'](40, 32, 8, 8);
+                _0x5x['fillStyle'] = '#c4815a'; _0x5x['fillRect'](24, 36, 16, 12);
+                _0x5x['fillStyle'] = '#5c3e21'; _0x5x['fillRect'](16, 48, 32, 8);
+                _0x5x['fillStyle'] = '#a65141'; _0x5x['fillRect'](24, 52, 16, 4);
+            } else if (_0x3fc === 'back') { _0x5x['fillStyle'] = '#4a2c11'; _0x5x['fillRect'](0, 0, 64, 64); }
+            else if (_0x3fc === 'right' || _0x3fc === 'left') {
+                _0x5x['fillStyle'] = '#db9c7b'; _0x5x['fillRect'](0, 0, 64, 64);
+                _0x5x['fillStyle'] = '#4a2c11';
+                if (_0x3fc === 'right') { _0x5x['fillRect'](0, 0, 32, 24); _0x5x['fillRect'](32, 0, 32, 64); }
+                else { _0x5x['fillRect'](32, 0, 32, 24); _0x5x['fillRect'](0, 0, 32, 64); }
+            }
+            var _0x6t = new THREE['CanvasTexture'](_0x4c);
+            _0x6t['magFilter'] = THREE['NearestFilter']; _0x6t['minFilter'] = THREE['NearestFilter'];
+            _0x1m['push'](new THREE['MeshLambertMaterial']({ 'map': _0x6t }));
+        });
+        return _0x1m;
+    }
+
+    function _0x1e5a() {
+        var _0x1m = [];
+        var _0x2f = ['right', 'left', 'top', 'bottom', 'front', 'back'];
+        _0x2f['forEach'](function(_0x3fc) {
+            var _0x4c = document['createElement']('canvas'); _0x4c['width'] = 16; _0x4c['height'] = 32;
+            var _0x5x = _0x4c['getContext']('2d');
+            if (_0x3fc === 'top') { _0x5x['fillStyle'] = '#00cbc9'; _0x5x['fillRect'](0, 0, 16, 32); }
+            else if (_0x3fc === 'bottom') { _0x5x['fillStyle'] = '#db9c7b'; _0x5x['fillRect'](0, 0, 16, 32); }
+            else { _0x5x['fillStyle'] = '#00cbc9'; _0x5x['fillRect'](0, 0, 16, 13); _0x5x['fillStyle'] = '#db9c7b'; _0x5x['fillRect'](0, 13, 16, 19); }
+            var _0x6t = new THREE['CanvasTexture'](_0x4c);
+            _0x6t['magFilter'] = THREE['NearestFilter']; _0x6t['minFilter'] = THREE['NearestFilter'];
+            _0x1m['push'](new THREE['MeshLambertMaterial']({ 'map': _0x6t }));
+        });
+        return _0x1m;
+    }
+
+    function _0x3c12(_0x1c, _0x2x, _0x3y, _0x4w, _0x5h, _0x6r) {
+        if (typeof _0x1c['roundRect'] === 'function') {
+            _0x1c['roundRect'](_0x2x, _0x3y, _0x4w, _0x5h, _0x6r);
+        } else {
+            _0x1c['beginPath']();
+            _0x1c['moveTo'](_0x2x + _0x6r, _0x3y);
+            _0x1c['lineTo'](_0x2x + _0x4w - _0x6r, _0x3y);
+            _0x1c['quadraticCurveTo'](_0x2x + _0x4w, _0x3y, _0x2x + _0x4w, _0x3y + _0x6r);
+            _0x1c['lineTo'](_0x2x + _0x4w, _0x3y + _0x5h - _0x6r);
+            _0x1c['quadraticCurveTo'](_0x2x + _0x4w, _0x3y + _0x5h, _0x2x + _0x4w - _0x6r, _0x3y + _0x5h);
+            _0x1c['lineTo'](_0x2x + _0x6r, _0x3y + _0x5h);
+            _0x1c['quadraticCurveTo'](_0x2x, _0x3y + _0x5h, _0x2x, _0x3y + _0x5h - _0x6r);
+            _0x1c['lineTo'](_0x2x, _0x3y + _0x6r);
+            _0x1c['quadraticCurveTo'](_0x2x, _0x3y, _0x2x + _0x6r, _0x3y);
+            _0x1c['closePath']();
+        }
+    }
+
+    function _0x4f3e(_0x1name) {
+        var _0x2cv = document['createElement']('canvas'); var _0x3cx = _0x2cv['getContext']('2d');
+        _0x3cx['font'] = 'bold 33px "Noto Sans KR", sans-serif'; var _0x4w = _0x3cx['measureText'](_0x1name)['width'] + 32;
+        _0x2cv['width'] = _0x4w + 8; _0x2cv['height'] = 72;
+        _0x3cx['font'] = 'bold 33px "Noto Sans KR", sans-serif'; _0x3cx['fillStyle'] = 'rgba(0, 0, 0, 0.6)';
+        _0x3cx['beginPath'](); _0x3c12(_0x3cx, 4, 4, _0x4w, 56, 12); _0x3cx['fill']();
+        _0x3cx['fillStyle'] = '#ffffff'; _0x3cx['textAlign'] = 'center'; _0x3cx['textBaseline'] = 'middle';
+        _0x3cx['fillText'](_0x1name, _0x2cv['width'] / 2, 32);
+        var _0x5sp = new THREE['Sprite'](new THREE['SpriteMaterial']({ 'map': new THREE['CanvasTexture'](_0x2cv) }));
+        _0x5sp['scale']['set'](0.618 * (_0x2cv['width'] / _0x2cv['height']), 0.618, 1);
+        return _0x5sp;
+    }
+
+    function _0x2a3d(_0x1nm) {
+        var _0x2g = new THREE['Group']();
+        var _0x3hd = new THREE['Mesh'](new THREE['BoxGeometry'](1, 1, 1), _0x2d4f());
+        _0x3hd['position']['y'] = 1.5; _0x3hd['name'] = "head"; _0x3hd['castShadow'] = true; _0x2g['add'](_0x3hd);
+
+        var _0x4tr = new THREE['Mesh'](new THREE['BoxGeometry'](0.8, 0.6, 0.4), new THREE['MeshLambertMaterial']({ 'color': 0x00cbc9 }));
+        _0x4tr['position']['y'] = 0.7; _0x4tr['name'] = "torso"; _0x4tr['castShadow'] = true; _0x2g['add'](_0x4tr);
+
+        var _0x5lg = new THREE['BoxGeometry'](0.35, 0.4, 0.4); _0x5lg['translate'](0, -0.2, 0);
+        var _0x6lm = new THREE['MeshLambertMaterial']({ 'color': 0x3c4fa5 });
+        var _0x7ll = new THREE['Mesh'](_0x5lg, _0x6lm); _0x7ll['position']['set'](-0.2, 0.4, 0); _0x7ll['name'] = "leftLeg"; _0x7ll['castShadow'] = true; _0x2g['add'](_0x7ll);
+        var _0x8rl = new THREE['Mesh'](_0x5lg, _0x6lm); _0x8rl['position']['set'](0.2, 0.4, 0); _0x8rl['name'] = "rightLeg"; _0x8rl['castShadow'] = true; _0x2g['add'](_0x8rl);
+
+        var _0x9ag = new THREE['BoxGeometry'](0.18, 0.6, 0.35); _0x9ag['translate'](0, -0.3, 0);
+        var _0x10la = new THREE['Mesh'](_0x9ag, _0x1e5a()); _0x10la['position']['set'](-0.5, 1.0, 0); _0x10la['name'] = "leftArm"; _0x10la['castShadow'] = true; _0x2g['add'](_0x10la);
+        var _0x11ra = new THREE['Mesh'](_0x9ag, _0x1e5a()); _0x11ra['position']['set'](0.5, 1.0, 0); _0x11ra['name'] = "rightArm"; _0x11ra['castShadow'] = true; _0x2g['add'](_0x11ra);
+
+        var _0x12np = _0x4f3e(_0x1nm); _0x12np['position']['y'] = 2.6; _0x12np['name'] = "nameplate"; _0x2g['add'](_0x12np);
+
+        if (_0x4d8a) _0x4d8a['add'](_0x2g);
+        return _0x2g;
+    }
+
+    function _0x1b4c(_0x1px, _0x2py, _0x3pz, _0x4fck, _0x5hm) {
+        if (_0x4fck === undefined) _0x4fck = null;
+        if (_0x5hm === undefined) _0x5hm = 0;
+        var _0x6r = 0.35 - _0x5hm;
+        var _0x7ac = (_0x4fck !== null) ? _0x4fck : _0x29d8['isCrawling'];
+        var _0x8h = _0x7ac ? 0.85 : 1.95;
+
+        var _0x9minX = Math['floor'](_0x1px - _0x6r + _0x12d3);
+        var _0x10maxX = Math['floor'](_0x1px + _0x6r + _0x12d3);
+        var _0x11minY = Math['floor'](_0x2py);
+        var _0x12maxY = Math['floor'](_0x2py + _0x8h);
+        var _0x13minZ = Math['floor'](_0x3pz - _0x6r + _0x54b1);
+        var _0x14maxZ = Math['floor'](_0x3pz + _0x6r + _0x54b1);
+
+        for (var _0x15x = _0x9minX; _0x15x <= _0x10maxX; _0x15x++) {
+            for (var _0x16y = _0x11minY; _0x16y <= _0x12maxY; _0x16y++) {
+                for (var _0x17z = _0x13minZ; _0x17z <= _0x14maxZ; _0x17z++) {
+                    if (_0x15x >= 0 && _0x15x < _0x30a1 && _0x16y >= 0 && _0x16y < _0x1d8e && _0x17z >= 0 && _0x17z < _0x2a9b) {
+                        var _0x18idx = _0x15x + _0x17z * _0x30a1 + _0x16y * _0x30a1 * _0x2a9b;
+                        if (_0x9b1c[_0x18idx] > 0) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    function _0x3d1a() {
+        if (!_0x5a3d) return;
+        _0x5c1a['setFromCamera'](_0x3b2a, _0x1a7b);
+        var _0x1is = [_0x3e4a];
+        for (var _0x2c = 1; _0x2c <= 10; _0x2c++) {
+            if (_0x1e8f[_0x2c]) _0x1is['push'](_0x1e8f[_0x2c]);
+        }
+        var _0x3hits = _0x5c1a['intersectObjects'](_0x1is);
+        if (_0x3hits['length'] > 0) {
+            var _0x4hit = _0x3hits[0];
+            var _0x5pos = new THREE['Vector3']();
+            if (_0x4c1e === "eraser") {
+                if (_0x4hit['object'] === _0x3e4a) return;
+                if (_0x4hit['instanceId'] !== undefined && _0x4hit['object'] instanceof THREE['InstancedMesh']) {
+                    var _0x6tm = new THREE['Matrix4']();
+                    _0x4hit['object']['getMatrixAt'](_0x4hit['instanceId'], _0x6tm);
+                    _0x5pos['setFromMatrixPosition'](_0x6tm);
+                    _0x5pos['x'] = Math['floor'](_0x5pos['x']) + 0.5;
+                    _0x5pos['y'] = Math['floor'](_0x5pos['y']) + 0.5;
+                    _0x5pos['z'] = Math['floor'](_0x5pos['z']) + 0.5;
+                } else return;
+            } else {
+                if (_0x4hit['object'] instanceof THREE['InstancedMesh'] && _0x4hit['instanceId'] !== undefined) {
+                    var _0x7tm = new THREE['Matrix4']();
+                    _0x4hit['object']['getMatrixAt'](_0x4hit['instanceId'], _0x7tm);
+                    var _0x8bc = new THREE['Vector3']();
+                    _0x8bc['setFromMatrixPosition'](_0x7tm);
+                    _0x5pos['copy'](_0x8bc)['add'](_0x4hit['face']['normal']);
+                } else if (_0x4hit['object'] === _0x3e4a) {
+                    _0x5pos['copy'](_0x4hit['point'])['add'](_0x4hit['face']['normal']['clone']()['multiplyScalar'](0.5));
+                } else return;
+                _0x5pos['x'] = Math['floor'](_0x5pos['x']) + 0.5;
+                _0x5pos['y'] = Math['floor'](_0x5pos['y']) + 0.5;
+                _0x5pos['z'] = Math['floor'](_0x5pos['z']) + 0.5;
+                if (_0x5pos['y'] < 0.5) _0x5pos['y'] = 0.5;
+            }
+            if (_0x5pos['y'] >= 60.0) return;
+            var _0x9idx = _0x2c1d(_0x5pos['x'], _0x5pos['y'], _0x5pos['z']);
+            if (_0x9idx === -1) return;
+
+            var _0x10dist = _0x29d8['position']['distanceTo'](_0x5pos);
+            if (_0x10dist <= 5.0) {
+                if (_0x4c1e !== 'eraser') {
+                    var _0x11occ = false;
+                    var _0x12chk = function(_0xpx, _0xpy, _0xpz, _0xbp) {
+                        var _0xdx = Math['abs'](_0xpx - _0xbp['x']);
+                        var _0xdz = Math['abs'](_0xpz - _0xbp['z']);
+                        var _0inx = _0xdx < 0.85;
+                        var _0inz = _0xdz < 0.85;
+                        var _0iny = (_0xbp['y'] - 0.5 < _0xpy + 1.95) && (_0xbp['y'] + 0.5 > _0xpy - 1.0);
+                        return _0inx && _0inz && _0iny;
+                    };
+                    if (_0x12chk(_0x29d8['position']['x'], _0x29d8['position']['y'], _0x29d8['position']['z'], _0x5pos)) _0x11occ = true;
+                    if (_0x11occ) return;
+                    if (_0x1b4c(_0x29d8['position']['x'], _0x29d8['position']['y'], _0x29d8['position']['z'])) return;
+                }
+                var _0x13cid = _0x1d6c + 1;
+                _0x4f1b({ 'type': _0x4c1e, 'index': _0x9idx, 'colorId': _0x13cid });
+            }
+        }
+    }
+
+    function _0x4f1b(_0x1data) {
+        var _0x2idx = _0x1data['index'];
+        if (_0x2idx < 0 || _0x2idx >= _0x4e7c) return;
+        if (_0x1data['type'] === 'eraser') {
+            _0x9b1c[_0x2idx] = 0;
+            _0x18c4['playBreak']();
+        } else {
+            _0x9b1c[_0x2idx] = _0x1data['colorId'];
+            _0x18c4['playPlace']();
+        }
+        _0x4a2e();
+    }
+
+    function _0x2e8f() {
+        var _0x1cv = document['getElementById']('game-canvas');
+        _0x4d8a = new THREE['Scene']();
+        _0x4d8a['background'] = new THREE['Color'](0x8bcbf9);
+        _0x4d8a['fog'] = new THREE['FogExp2'](0x8bcbf9, 0.012);
+
+        _0x1a7b = new THREE['PerspectiveCamera'](65, window['innerWidth'] / window['innerHeight'], 0.1, 1000);
+        _0x2e9f = new THREE['WebGLRenderer']({ 'canvas': _0x1cv, 'antialias': true, 'preserveDrawingBuffer': true });
+        _0x2e9f['setSize'](window['innerWidth'], window['innerHeight']);
+        _0x2e9f['setPixelRatio'](Math['min'](window['devicePixelRatio'], 2));
+        _0x2e9f['shadowMap']['enabled'] = true;
+        _0x2e9f['shadowMap']['type'] = THREE['PCFSoftShadowMap'];
+
+        _0x3c8f = new THREE['OrbitControls'](_0x1a7b, _0x2e9f['domElement']);
+        _0x3c8f['enableDamping'] = true; _0x3c8f['dampingFactor'] = 0.05;
+        _0x3c8f['maxDistance'] = 15; _0x3c8f['minDistance'] = 4;
+        _0x3c8f['maxPolarAngle'] = Math['PI'] * (75 / 180); _0x3c8f['minPolarAngle'] = Math['PI'] * (1 / 180);
+        _0x3c8f['touches'] = { 'ONE': THREE['TOUCH']['ROTATE'], 'TWO': null };
+
+        var _0x2sd = 9.5, _0x3r30 = Math['PI'] / 6;
+        _0x1a7b['position']['set'](0, _0x2sd * Math['sin'](_0x3r30) + 1.5, _0x2sd * Math['cos'](_0x3r30));
+        _0x3c8f['target']['set'](0, 0, 0); _0x3c8f['update']();
+
+        _0x4d8a['add'](new THREE['AmbientLight'](0xffffff, 0.55));
+
+        _0x1f8b = new THREE['DirectionalLight'](0xffffff, 0.85);
+        _0x1f8b['position']['set'](20, 60, 10);
+        _0x1f8b['castShadow'] = true;
+        _0x1f8b['shadow']['mapSize']['width'] = 2048; _0x1f8b['shadow']['mapSize']['height'] = 2048;
+        _0x1f8b['shadow']['camera']['near'] = 0.5; _0x1f8b['shadow']['camera']['far'] = 150;
+        var _0x4d = 40;
+        _0x1f8b['shadow']['camera']['left'] = -_0x4d; _0x1f8b['shadow']['camera']['right'] = _0x4d;
+        _0x1f8b['shadow']['camera']['top'] = _0x4d; _0x1f8b['shadow']['camera']['bottom'] = -_0x4d;
+        _0x1f8b['shadow']['bias'] = -0.0005;
+        _0x4d8a['add'](_0x1f8b);
+
+        _0x3e4a = new THREE['Mesh'](new THREE['BoxGeometry'](_0x2f8a, 1, _0x2f8a), new THREE['MeshLambertMaterial']({ 'color': 0x59893d }));
+        _0x3e4a['position']['y'] = -0.5; _0x3e4a['receiveShadow'] = true; _0x4d8a['add'](_0x3e4a);
+
+        var _0x5gh = new THREE['GridHelper'](_0x2f8a, _0x2f8a, 0x466d2e, 0x4d7535);
+        _0x5gh['position']['y'] = 0.01; _0x4d8a['add'](_0x5gh);
+
+        var _0x6cg = new THREE['BoxGeometry'](1, 1, 1);
+        for (var _0x7c = 1; _0x7c <= 10; _0x7c++) {
+            var _0x8tx = _0x5e1b(_0x3f1a[_0x7c]);
+            var _0x9mt = new THREE['MeshLambertMaterial']({ 'map': _0x8tx });
+            var _0x10im = new THREE['InstancedMesh'](_0x6cg, _0x9mt, _0x4f2a);
+            _0x10im['count'] = 0; _0x10im['castShadow'] = true; _0x10im['receiveShadow'] = true;
+            _0x4d8a['add'](_0x10im);
+            _0x1e8f[_0x7c] = _0x10im;
+        }
+
+        _0x5e2d = _0x2a3d(_0x2f11);
+        _0x5a3d = true;
+        _0x4a2e();
+    }
+
+    function _0x1d3f() {
+        var _0x1bd = {};
+        for (var _0x2i = 0; _0x2i < _0x4e7c; _0x2i++) {
+            if (_0x9b1c[_0x2i] > 0) _0x1bd[_0x2i] = _0x9b1c[_0x2i];
+        }
+        var _0x3bl = new Blob([JSON['stringify'](_0x1bd)], { 'type': "application/json" });
+        var _0x4nw = new Date(), _0x5yy = String(_0x4nw['getFullYear']())['slice'](-2),
+            _0x6mm = String(_0x4nw['getMonth']() + 1)['padStart'](2, '0'),
+            _0x7dd = String(_0x4nw['getDate']())['padStart'](2, '0'),
+            _0x8hh = String(_0x4nw['getHours']())['padStart'](2, '0'),
+            _0x9mi = String(_0x4nw['getMinutes']())['padStart'](2, '0'),
+            _0x10ss = String(_0x4nw['getSeconds']())['padStart'](2, '0');
+
+        var _0x11lk = document['createElement']('a');
+        _0x11lk['href'] = URL['createObjectURL'](_0x3bl);
+        _0x11lk['download'] = 'KSMS-' + _0x5yy + _0x6mm + _0x7dd + '-' + _0x8hh + _0x9mi + _0x10ss + '.ksms';
+        _0x11lk['click']();
+    }
+
+    function _0x4c5e(_0x1e) {
+        var _0x2fl = _0x1e['target']['files'][0]; if (!_0x2fl) return;
+        var _0x3rd = new FileReader();
+        _0x3rd['onload'] = function(_0x4evt) {
+            try {
+                var _0x5rw = JSON['parse'](_0x4evt['target']['result']);
+                _0x9b1c['fill'](0);
+                for (var _0x6idx in _0x5rw) {
+                    if (_0x5rw[_0x6idx] <= 10) _0x9b1c[_0x6idx] = _0x5rw[_0x6idx];
+                }
+                _0x4a2e(); _0x1e['target']['value'] = ""; _0x18c4['playPlace']();
+            } catch (_0x7err) {
+                alert("올바르지 않은 맵 파일 형식입니다."); _0x1e['target']['value'] = "";
+            }
+        };
+        _0x3rd['readAsText'](_0x2fl);
+    }
+
+    function _0x2f3a() {
+        if (_0x29d8['isGrounded']) {
+            _0x29d8['velocity']['y'] = 0.14; _0x29d8['isGrounded'] = false;
+        }
+    }
+
+    function _0x3e2c() {
+        var _0x1joy = document['getElementById']('mobile-joystick');
+        var _0x2knb = document['getElementById']('joystick-knob');
+        var _0x3drg = false;
+
+        var _0x4st = function(_0x1cx, _0x2cy) {
+            _0x3drg = true; _0x4b2c = true;
+            if (_0x3c8f) { _0x3c8f['enableZoom'] = false; _0x3c8f['enablePan'] = false; }
+            var _0x3rc = _0x1joy['getBoundingClientRect']();
+            _0x1a3d['x'] = _0x1cx - (_0x3rc['left'] + _0x3rc['width'] / 2);
+            _0x1a3d['y'] = _0x2cy - (_0x3rc['top'] + _0x3rc['height'] / 2);
+        };
+
+        var _0x5mv = function(_0x1cx, _0x2cy) {
+            if (!_0x3drg) return;
+            var _0x3rc = _0x1joy['getBoundingClientRect']();
+            var _0x4curX = _0x1cx - (_0x3rc['left'] + _0x3rc['width'] / 2), _0x5curY = _0x2cy - (_0x3rc['top'] + _0x3rc['height'] / 2);
+            var _0x6dx = _0x4curX - _0x1a3d['x'], _0x7dy = _0x5curY - _0x1a3d['y'];
+            var _0x8md = 48, _0x9ds = Math['sqrt'](_0x6dx * _0x6dx + _0x7dy * _0x7dy);
+            if (_0x9ds > _0x8md) { _0x6dx = (_0x6dx / _0x9ds) * _0x8md; _0x7dy = (_0x7dy / _0x9ds) * _0x8md; }
+            _0x2knb['style']['transform'] = 'translate(' + _0x6dx + 'px, ' + _0x7dy + 'px)';
+            _0x2f4e['x'] = _0x6dx / _0x8md; _0x2f4e['y'] = -_0x7dy / _0x8md;
+        };
+
+        var _0x6ed = function() {
+            _0x3drg = false; _0x4b2c = false;
+            if (_0x3c8f) { _0x3c8f['enableZoom'] = true; _0x3c8f['enablePan'] = true; }
+            _0x2knb['style']['transform'] = 'translate(0px, 0px)'; _0x2f4e['x'] = 0; _0x2f4e['y'] = 0;
+        };
+
+        _0x1joy['addEventListener']('pointerdown', function(_0x1e) { _0x1e['stopPropagation'](); _0x1e['preventDefault'](); _0x1joy['setPointerCapture'](_0x1e['pointerId']); _0x4st(_0x1e['clientX'], _0x1e['clientY']); });
+        _0x1joy['addEventListener']('pointermove', function(_0x1e) { if (!_0x3drg) return; _0x1e['stopPropagation'](); _0x1e['preventDefault'](); _0x5mv(_0x1e['clientX'], _0x1e['clientY']); });
+        var _0x7upu = function(_0x1e) { if (!_0x3drg) return; _0x1e['stopPropagation'](); _0x1e['preventDefault'](); _0x1joy['releasePointerCapture'](_0x1e['pointerId']); _0x6ed(); };
+        _0x1joy['addEventListener']('pointerup', _0x7upu); _0x1joy['addEventListener']('pointercancel', _0x7upu);
+
+        var _0x8jmp = document['getElementById']('mobile-jump-btn');
+        _0x8jmp['addEventListener']('pointerdown', function(_0x1e) { _0x1e['stopPropagation'](); _0x1e['preventDefault'](); _0x14e5['flyUp'] = true; _0x2f3a(); });
+        var _0x9rsj = function(_0x1e) { _0x1e['stopPropagation'](); _0x1e['preventDefault'](); _0x14e5['flyUp'] = false; };
+        _0x8jmp['addEventListener']('pointerup', _0x9rsj); _0x8jmp['addEventListener']('pointercancel', _0x9rsj); _0x8jmp['addEventListener']('pointerleave', _0x9rsj);
+
+        var _0x10crc = document['getElementById']('mobile-crouch-btn');
+        _0x10crc['addEventListener']('pointerdown', function(_0x1e) { _0x1e['stopPropagation'](); _0x1e['preventDefault'](); _0x14e5['flyDown'] = true; });
+        var _0x11rsc = function(_0x1e) { _0x1e['stopPropagation'](); _0x1e['preventDefault'](); _0x14e5['flyDown'] = false; };
+        _0x10crc['addEventListener']('pointerup', _0x11rsc); _0x10crc['addEventListener']('pointercancel', _0x11rsc); _0x10crc['addEventListener']('pointerleave', _0x11rsc);
+    }
+
+    function _0x5c4d(_0x1idx) {
+        if (_0x1idx > 10) return;
+        _0x1d6c = _0x1idx;
+        var _0x2s = document['querySelectorAll']('.hotbar-slot');
+        _0x2s['forEach'](function(_0x3sl) { _0x3sl['classList']['remove']('active'); });
+
+        var _0x4as = document['querySelector']('.hotbar-slot[data-index="' + _0x1idx + '"]');
+        if (_0x4as) {
+            _0x4as['classList']['add']('active');
+            if (_0x4as['getAttribute']('data-type') === 'eraser') {
+                _0x4c1e = 'eraser';
+            } else {
+                _0x4c1e = 'block'; _0x2b7f = _0x4as['getAttribute']('data-value');
+            }
+        }
+    }
+
+    function _0x1a2f() {
+        window['addEventListener']('keydown', function(_0x1e) {
+            var _0x2k = _0x1e['key']['toLowerCase']();
+            if (_0x2k === 'w' || _0x1e['key'] === 'ArrowUp') _0x14e5['w'] = true;
+            if (_0x2k === 's' || _0x1e['key'] === 'ArrowDown') _0x14e5['s'] = true;
+            if (_0x2k === 'a' || _0x1e['key'] === 'ArrowLeft') _0x14e5['a'] = true;
+            if (_0x2k === 'd' || _0x1e['key'] === 'ArrowRight') _0x14e5['d'] = true;
+            if (_0x1e['key'] === ' ') { _0x14e5['flyUp'] = true; _0x2f3a(); _0x1e['preventDefault'](); }
+            if (_0x1e['key'] === 'Shift') { _0x14e5['flyDown'] = true; _0x1e['preventDefault'](); }
+            if (/[1-9]/['test'](_0x1e['key'])) _0x5c4d(parseInt(_0x1e['key']) - 1);
+            else if (_0x1e['key'] === '0') _0x5c4d(9);
+            else if (_0x1e['key'] === '-' || _0x1e['key'] === '_') _0x5c4d(10);
+        });
+
+        window['addEventListener']('keyup', function(_0x1e) {
+            var _0x2k = _0x1e['key']['toLowerCase']();
+            if (_0x2k === 'w' || _0x1e['key'] === 'ArrowUp') _0x14e5['w'] = false;
+            if (_0x2k === 's' || _0x1e['key'] === 'ArrowDown') _0x14e5['s'] = false;
+            if (_0x2k === 'a' || _0x1e['key'] === 'ArrowLeft') _0x14e5['a'] = false;
+            if (_0x2k === 'd' || _0x1e['key'] === 'ArrowRight') _0x14e5['d'] = false;
+            if (_0x1e['key'] === ' ') _0x14e5['flyUp'] = false;
+            if (_0x1e['key'] === 'Shift') _0x14e5['flyDown'] = false;
+        });
+
+        var _0x3cv = document['getElementById']('game-canvas');
+        var _0x4pa = false, _0x5sx = 0, _0x6sy = 0, _0x7pm = false;
+        var _0x8tr = false, _0x9trx = 0, _0x10try = 0, _0x11pid = null;
+
+        _0x3cv['addEventListener']('pointerdown', function(_0x1e) {
+            if (_0x1e['pointerType'] === 'mouse' && _0x1e['button'] !== 0) return;
+            _0x4pa = true; _0x7pm = false;
+            _0x5sx = _0x1e['clientX']; _0x6sy = _0x1e['clientY'];
+            if (_0x1e['pointerType'] === 'touch' && _0x11pid === null) {
+                _0x11pid = _0x1e['pointerId']; _0x8tr = true;
+                _0x9trx = _0x1e['clientX']; _0x10try = _0x1e['clientY'];
+                _0x3c8f['enabled'] = false;
+            }
+            _0x3b2a['x'] = (_0x1e['clientX'] / window['innerWidth']) * 2 - 1; _0x3b2a['y'] = -(_0x1e['clientY'] / window['innerHeight']) * 2 + 1;
+        });
+
+        _0x3cv['addEventListener']('pointermove', function(_0x1e) {
+            if (!_0x4pa) return;
+            var _0x2dx = _0x1e['clientX'] - _0x5sx, _0x3dy = _0x1e['clientY'] - _0x6sy;
+            if (Math['abs'](_0x2dx) > 10 || Math['abs'](_0x3dy) > 10) _0x7pm = true;
+
+            if (_0x8tr && _0x1e['pointerType'] === 'touch' && _0x1e['pointerId'] === _0x11pid) {
+                var _0x4dtx = _0x1e['clientX'] - _0x9trx, _0x5dty = _0x1e['clientY'] - _0x10try;
+                _0x9trx = _0x1e['clientX']; _0x10try = _0x1e['clientY'];
+                var _0x6of = new THREE['Vector3']()['subVectors'](_0x1a7b['position'], _0x3c8f['target']);
+                var _0x7sp = new THREE['Spherical']()['setFromVector3'](_0x6of);
+                _0x7sp['theta'] -= _0x4dtx * 0.005; _0x7sp['phi'] -= _0x5dty * 0.005;
+                _0x7sp['phi'] = Math['max'](_0x3c8f['minPolarAngle'], Math['min'](_0x3c8f['maxPolarAngle'], _0x7sp['phi']));
+                _0x7sp['makeSafe'](); _0x6of['setFromSpherical'](_0x7sp);
+                _0x1a7b['position']['copy'](_0x3c8f['target'])['add'](_0x6of); _0x1a7b['lookAt'](_0x3c8f['target']);
+            }
+            _0x3b2a['x'] = (_0x1e['clientX'] / window['innerWidth']) * 2 - 1; _0x3b2a['y'] = -(_0x1e['clientY'] / window['innerHeight']) * 2 + 1;
+        });
+
+        var _0x12ert = function(_0x1e) {
+            if (_0x1e && _0x1e['pointerId'] !== _0x11pid) return;
+            _0x4pa = false; if (_0x8tr) { _0x8tr = false; _0x3c8f['enabled'] = true; }
+            _0x11pid = null;
+        };
+
+        _0x3cv['addEventListener']('pointerup', function(_0x1e) {
+            if (!_0x4pa) return;
+            var _0x2it = (_0x1e['pointerId'] === _0x11pid); _0x12ert(_0x1e);
+            if (!_0x7pm && (_0x1e['pointerType'] === 'mouse' || _0x2it)) {
+                _0x3b2a['x'] = (_0x1e['clientX'] / window['innerWidth']) * 2 - 1;
+                _0x3b2a['y'] = -(_0x1e['clientY'] / window['innerHeight']) * 2 + 1;
+                _0x3d1a();
+            }
+        });
+
+        _0x3cv['addEventListener']('pointercancel', _0x12ert); _0x3cv['addEventListener']('pointerleave', _0x12ert);
+
+        var _0x13uic = [
+            document['getElementById']('mobile-joystick'), document['getElementById']('mobile-jump-btn'),
+            document['getElementById']('mobile-crouch-btn'), document['getElementById']('hotbar-container'),
+            document['getElementById']('fullscreen-btn'), document['getElementById']('capture-btn'),
+            document['getElementById']('photo-btn'), document['getElementById']('save-btn'),
+            document['getElementById']('load-btn'), document['getElementById']('zoom-slider'),
+            document['getElementById']('view-toggle-btn')
+        ];
+        _0x13uic['forEach'](function(_0x1el) {
+            if (_0x1el) {
+                _0x1el['addEventListener']('pointerdown', function(_0x1e) { _0x1e['stopPropagation'](); });
+                _0x1el['addEventListener']('pointerup', function(_0x1e) { _0x1e['stopPropagation'](); });
+                _0x1el['addEventListener']('pointermove', function(_0x1e) { _0x1e['stopPropagation'](); });
+                _0x1el['addEventListener']('touchmove', function(_0x1e) { _0x1e['stopPropagation'](); }, { 'passive': true });
+            }
+        });
+
+        document['querySelectorAll']('.hotbar-slot')['forEach'](function(_0x1sl) {
+            _0x1sl['addEventListener']('click', function(_0x1e) { _0x1e['stopPropagation'](); _0x5c4d(parseInt(_0x1sl['getAttribute']('data-index'))); });
+        });
+
+        var _0x14zs = document['getElementById']('zoom-slider');
+        _0x14zs['addEventListener']('input', function(_0x1e) {
+            var _0x2td = 19 - parseFloat(_0x1e['target']['value']);
+            var _0x3dir = new THREE['Vector3']()['subVectors'](_0x1a7b['position'], _0x3c8f['target'])['normalize']();
+            _0x1a7b['position']['copy'](_0x3c8f['target'])['addScaledVector'](_0x3dir, _0x2td);
+            _0x3c8f['update']();
+        });
+
+        document['getElementById']('view-toggle-btn')['addEventListener']('click', function(_0x1e) {
+            _0x1e['stopPropagation']();
+            _0x3a8b = !_0x3a8b;
+            _0x5e2d['visible'] = !_0x3a8b;
+            var _0x2icn = document['getElementById']('view-toggle-icon');
+            if (_0x3a8b) {
+                _0x2icn['classList']['remove']('fa-eye');
+                _0x2icn['classList']['add']('fa-eye-slash');
+                _0x3c8f['minDistance'] = 0.01; _0x3c8f['maxDistance'] = 0.01;
+                _0x3c8f['minPolarAngle'] = Math['PI'] * (1 / 180); _0x3c8f['maxPolarAngle'] = Math['PI'] * (179 / 180);
+                _0x14zs['disabled'] = true; _0x14zs['parentElement']['style']['opacity'] = '0.5';
+
+                var _0x3ry = _0x5e2d['rotation']['y'];
+                var _0x4fw = new THREE['Vector3'](Math['sin'](_0x3ry), 0, Math['cos'](_0x3ry))['normalize']();
+                var _0x5tyo = _0x3e1d(1.5, 0.45, _0x29d8['crawlProgress']);
+                var _0x6abt = _0x29d8['position']['clone']()['add'](new THREE['Vector3'](0, _0x5tyo, 0));
+                _0x3c8f['target']['copy'](_0x6abt);
+                _0x1a7b['position']['copy'](_0x6abt)['addScaledVector'](_0x4fw, -0.01);
+                _0x3c8f['update']();
+            } else {
+                _0x2icn['classList']['remove']('fa-eye-slash');
+                _0x2icn['classList']['add']('fa-eye');
+                _0x3c8f['minDistance'] = 4; _0x3c8f['maxDistance'] = 15;
+                _0x3c8f['minPolarAngle'] = Math['PI'] * (1 / 180); _0x3c8f['maxPolarAngle'] = Math['PI'] * (75 / 180);
+                _0x14zs['disabled'] = false; _0x14zs['parentElement']['style']['opacity'] = '1';
+
+                var _0x7td = 19 - parseFloat(_0x14zs['value']);
+                var _0x8ry = _0x5e2d['rotation']['y'];
+                var _0x9dir = new THREE['Vector3'](-Math['sin'](_0x8ry), 0.3, -Math['cos'](_0x8ry))['normalize']();
+                var _0x10abt = _0x29d8['position']['clone']()['add'](new THREE['Vector3'](0, 1.0, 0));
+                _0x3c8f['target']['copy'](_0x10abt);
+                _0x1a7b['position']['copy'](_0x10abt)['addScaledVector'](_0x9dir, _0x7td);
+                _0x3c8f['update']();
+            }
+        });
+
+        document['getElementById']('save-btn')['addEventListener']('click', function(_0x1e) { _0x1e['stopPropagation'](); _0x1d3f(); });
+        var _0x15lb = document['getElementById']('load-btn'), _0x16fi = document['getElementById']('file-input');
+        _0x15lb['addEventListener']('click', function(_0x1e) { _0x1e['stopPropagation'](); _0x16fi['click'](); });
+        _0x16fi['addEventListener']('change', _0x4c5e);
+
+        document['getElementById']('capture-btn')['addEventListener']('click', function(_0x1e) {
+            _0x1e['stopPropagation'](); _0x2e9f['render'](_0x4d8a, _0x1a7b);
+            var _0x2nw = new Date(), _0x3yy = String(_0x2nw['getFullYear']())['slice'](-2),
+                _0x4mm = String(_0x2nw['getMonth']() + 1)['padStart'](2, '0'),
+                _0x5dd = String(_0x2nw['getDate']())['padStart'](2, '0'),
+                _0x6hh = String(_0x2nw['getHours']())['padStart'](2, '0'),
+                _0x7mi = String(_0x2nw['getMinutes']())['padStart'](2, '0'),
+                _0x8ss = String(_0x2nw['getSeconds']())['padStart'](2, '0');
+            var _0x9lk = document['createElement']('a');
+            _0x9lk['href'] = _0x2e9f['domElement']['toDataURL']('image/png');
+            _0x9lk['download'] = 'KSMS-' + _0x3yy + _0x4mm + _0x5dd + '-' + _0x6hh + _0x7mi + _0x8ss + '.png';
+            _0x9lk['click']();
+        });
+
+        document['getElementById']('photo-btn')['addEventListener']('click', function(_0x1e) {
+            _0x1e['stopPropagation'](); _0x2e9f['render'](_0x4d8a, _0x1a7b);
+            var _0x2nt = window['open']();
+            if (_0x2nt) {
+                _0x2nt['document']['write']('<html><body style="margin:0; background:#000; display:flex; align-items:center; justify-content:center; height:100vh;"><img src="' + _0x2e9f['domElement']['toDataURL']('image/png') + '" style="max-width:100%; max-height:100%;"/></body></html>');
+                _0x2nt['document']['close']();
+            }
+        });
+
+        var _0x17fb = document['getElementById']('fullscreen-btn');
+        _0x17fb['addEventListener']('click', function(_0x1e) {
+            _0x1e['stopPropagation']();
+            if (!document['fullscreenElement']) {
+                document['documentElement']['requestFullscreen']()['then'](function() { _0x17fb['innerHTML'] = '<i class="fa-solid fa-compress text-sm"></i>'; });
+            } else {
+                document['exitFullscreen']()['then'](function() { _0x17fb['innerHTML'] = '<i class="fa-solid fa-expand text-sm"></i>'; });
+            }
+        });
+
+        window['addEventListener']('resize', _0x2f1e);
+    }
+
+    function _0x2f1e() {
+        var _0x1w = window['visualViewport'] ? window['visualViewport']['width'] : window['innerWidth'];
+        var _0x2h = window['visualViewport'] ? window['visualViewport']['height'] : window['innerHeight'];
+        _0x1a7b['aspect'] = _0x1w / _0x2h; _0x1a7b['updateProjectionMatrix'](); _0x2e9f['setSize'](_0x1w, _0x2h);
+    }
+
+    function _0x3e1d(_0x1st, _0x2ed, _0x3am) { return (1 - _0x3am) * _0x1st + _0x3am * _0x2ed; }
+
+    function _0x1c3f() {
+        if (!_0x5a3d) return;
+        var _0x1nw = Date['now']();
+        var _0x2nc = _0x14e5['flyDown'];
+        if (_0x29d8['isCrawling'] && !_0x14e5['flyDown']) {
+            if (_0x1b4c(_0x29d8['position']['x'], _0x29d8['position']['y'], _0x29d8['position']['z'], false)) _0x2nc = true;
+        }
+        _0x29d8['isCrawling'] = _0x2nc;
+
+        _0x29d8['velocity']['y'] -= _0x29d8['gravity'];
+        var _0x3ty = _0x29d8['position']['y'] + _0x29d8['velocity']['y'];
+
+        if (_0x3ty < 0.0) {
+            _0x3ty = 0.0; _0x29d8['velocity']['y'] = 0; _0x29d8['isGrounded'] = true;
+        } else {
+            if (_0x29d8['velocity']['y'] < 0 && _0x1b4c(_0x29d8['position']['x'], _0x3ty, _0x29d8['position']['z'], null, 0.02)) {
+                _0x3ty = Math['floor'](_0x29d8['position']['y']); _0x29d8['velocity']['y'] = 0; _0x29d8['isGrounded'] = true;
+            } else if (_0x29d8['velocity']['y'] > 0 && _0x1b4c(_0x29d8['position']['x'], _0x3ty, _0x29d8['position']['z'], null, 0.02)) {
+                _0x29d8['velocity']['y'] = 0; _0x3ty = _0x29d8['position']['y'];
+            } else _0x29d8['isGrounded'] = false;
+        }
+        _0x29d8['position']['y'] = _0x3ty;
+
+        if (_0x29d8['position']['y'] > 61.0) {
+            _0x29d8['position']['y'] = 61.0;
+            if (_0x29d8['velocity']['y'] > 0) _0x29d8['velocity']['y'] = 0;
+        }
+
+        var _0x4mx = 0, _0x5mz = 0;
+        if (_0x14e5['w']) _0x5mz -= 1; if (_0x14e5['s']) _0x5mz += 1;
+        if (_0x14e5['a']) _0x4mx -= 1; if (_0x14e5['d']) _0x4mx += 1;
+        if (_0x4b2c) { _0x4mx = _0x2f4e['x']; _0x5mz = -_0x2f4e['y']; }
+
+        var _0x6mv = new THREE['Vector3'](_0x4mx, 0, _0x5mz);
+        var _0x7im = _0x6mv['lengthSq']() > 0;
+
+        if (_0x7im) {
+            _0x6mv['normalize']();
+            var _0x8cd = new THREE['Vector3'](); _0x1a7b['getWorldDirection'](_0x8cd); _0x8cd['y'] = 0;
+            if (_0x8cd['lengthSq']() < 0.0001) _0x8cd['set'](0, 0, -1); else _0x8cd['normalize']();
+            var _0x9cr = new THREE['Vector3']()['crossVectors'](_0x1a7b['up'], _0x8cd)['normalize']()['negate']();
+            var _0x10fd = new THREE['Vector3']()['addScaledVector'](_0x8cd, -_0x5mz)['addScaledVector'](_0x9cr, _0x4mx)['normalize']();
+
+            var _0x11sp = _0x29d8['isCrawling'] ? _0x29d8['speed'] * 0.5 : _0x29d8['speed'];
+            var _0x12tx = _0x29d8['position']['x'] + _0x10fd['x'] * _0x11sp;
+            var _0x13tz = _0x29d8['position']['z'] + _0x10fd['z'] * _0x11sp;
+
+            if (!_0x1b4c(_0x12tx, _0x29d8['position']['y'], _0x29d8['position']['z'])) _0x29d8['position']['x'] = _0x12tx;
+            if (!_0x1b4c(_0x29d8['position']['x'], _0x29d8['position']['y'], _0x13tz)) _0x29d8['position']['z'] = _0x13tz;
+
+            _0x5e2d['rotation']['y'] = Math['atan2'](_0x10fd['x'], _0x10fd['z']);
+        }
+
+        var _0x14el = _0x2f8a / 2 - 1;
+        if (_0x29d8['position']['x'] > _0x14el) _0x29d8['position']['x'] = _0x14el;
+        if (_0x29d8['position']['x'] < -_0x14el) _0x29d8['position']['x'] = -_0x14el;
+        if (_0x29d8['position']['z'] > _0x14el) _0x29d8['position']['z'] = _0x14el;
+        if (_0x29d8['position']['z'] < -_0x14el) _0x29d8['position']['z'] = -_0x14el;
+
+        _0x5e2d['position']['copy'](_0x29d8['position']);
+
+        if (_0x1f8b && _0x5e2d) {
+            _0x1f8b['position']['set'](_0x29d8['position']['x'] + 30, _0x29d8['position']['y'] + 60, _0x29d8['position']['z'] + 15);
+            _0x1f8b['target'] = _0x5e2d;
+        }
+
+        var _0x15cp = _0x29d8['crawlProgress'] = _0x3e1d(_0x29d8['crawlProgress'], _0x29d8['isCrawling'] ? 1.0 : 0.0, 0.15);
+        var _0x16hd = _0x5e2d['getObjectByName']("head"), _0x17tr = _0x5e2d['getObjectByName']("torso"),
+            _0x18ll = _0x5e2d['getObjectByName']("leftLeg"), _0x19rl = _0x5e2d['getObjectByName']("rightLeg"),
+            _0x20la = _0x5e2d['getObjectByName']("leftArm"), _0x21ra = _0x5e2d['getObjectByName']("rightArm"),
+            _0x22np = _0x5e2d['getObjectByName']("nameplate");
+
+        var _0x23sw = _0x7im ? Math['sin'](_0x1nw * 0.012) * 0.5 : 0;
+        var _0x24cs = _0x23sw * _0x3e1d(1.0, 0.5, _0x15cp);
+
+        if (_0x17tr && _0x16hd && _0x18ll && _0x19rl && _0x20la && _0x21ra) {
+            _0x17tr['scale']['set'](1, _0x3e1d(1.0, 0.5, _0x15cp), 1);
+            _0x17tr['position']['y'] = _0x3e1d(0.7, 0.22, _0x15cp); _0x17tr['position']['z'] = _0x3e1d(0, -0.1, _0x15cp); _0x17tr['rotation']['x'] = _0x3e1d(0, Math['PI'] / 2, _0x15cp);
+
+            _0x16hd['position']['y'] = _0x3e1d(1.5, 0.45, _0x15cp); _0x16hd['position']['z'] = _0x3e1d(0, 0.4, _0x15cp); _0x16hd['rotation']['x'] = _0x3e1d(0, -Math['PI'] / 12, _0x15cp);
+
+            _0x18ll['scale']['set'](1, _0x3e1d(1.0, 0.5, _0x15cp), 1); _0x19rl['scale']['set'](1, _0x3e1d(1.0, 0.5, _0x15cp), 1);
+            _0x18ll['position']['y'] = _0x3e1d(0.4, 0.22, _0x15cp); _0x19rl['position']['y'] = _0x3e1d(0.4, 0.22, _0x15cp);
+            _0x18ll['position']['z'] = _0x3e1d(0, -0.15, _0x15cp); _0x19rl['position']['z'] = _0x3e1d(0, -0.15, _0x15cp);
+
+            _0x20la['position']['y'] = _0x3e1d(1.0, 0.22, _0x15cp); _0x21ra['position']['y'] = _0x3e1d(1.0, 0.22, _0x15cp);
+            _0x20la['position']['z'] = _0x3e1d(0, 0.35, _0x15cp); _0x21ra['position']['z'] = _0x3e1d(0, 0.35, _0x15cp);
+
+            if (_0x22np) { _0x22np['position']['y'] = _0x3e1d(2.6, 1.2, _0x15cp); _0x22np['position']['z'] = _0x3e1d(0, 0.4, _0x15cp); _0x22np['quaternion']['copy'](_0x1a7b['quaternion']); }
+
+            _0x18ll['rotation']['x'] = _0x3e1d(0, Math['PI'] / 2, _0x15cp) + _0x24cs;
+            _0x19rl['rotation']['x'] = _0x3e1d(0, Math['PI'] / 2, _0x15cp) - _0x24cs;
+            _0x20la['rotation']['x'] = _0x3e1d(0, -Math['PI'] / 2, _0x15cp) - _0x24cs;
+            _0x21ra['rotation']['x'] = _0x3e1d(0, -Math['PI'] / 2, _0x15cp) + _0x24cs;
+        }
+
+        var _0x25tyo = _0x3a8b ? _0x3e1d(1.5, 0.45, _0x29d8['crawlProgress']) : 1.0;
+        var _0x26abt = _0x29d8['position']['clone']()['add'](new THREE['Vector3'](0, _0x25tyo, 0));
+        var _0x27of = new THREE['Vector3']()['subVectors'](_0x1a7b['position'], _0x3c8f['target']);
+        if (_0x3a8b) _0x27of['normalize']()['multiplyScalar'](0.01);
+
+        _0x3c8f['target']['copy'](_0x26abt); _0x1a7b['position']['copy'](_0x26abt)['add'](_0x27of);
+
+        var _0x28zs = document['getElementById']('zoom-slider');
+        if (_0x28zs && document['activeElement'] !== _0x28zs && !_0x3a8b) _0x28zs['value'] = Math['round'](19 - _0x27of['length']());
+    }
+
+    function _0x2b3c() {
+        requestAnimationFrame(_0x2b3c);
+        _0x1c3f();
+        if (_0x3c8f) _0x3c8f['update']();
+        if (_0x4d8a && _0x1a7b && _0x2e9f) _0x2e9f['render'](_0x4d8a, _0x1a7b);
+    }
+
+    function _0x5f4a() {
+        var _0x1in = _0x1a2b_inp['value']['trim']();
+        if (!_0x1in) { _0x2b3c_err['classList']['remove']('hidden'); _0x1a2b_inp['classList']['add']('border-rose-500'); _0x1a2b_inp['focus'](); return; }
+
+        _0x2f11 = _0x1in;
+        _0x18c4['init']();
+
+        document['getElementById']('setup-modal')['classList']['add']('hidden');
+        document['getElementById']('game-container')['classList']['remove']('hidden');
+
+        _0x2e8f(); _0x1a2f(); _0x3e2c(); _0x5c4d(0);
+
+        _0x2b3c();
+        setTimeout(_0x2f1e, 100); setTimeout(_0x2f1e, 300);
+    }
+
+    var _0x3c4b_btn = document['getElementById']('start-btn'),
+        _0x1a2b_inp = document['getElementById']('username-input'),
+        _0x2b3c_err = document['getElementById']('error-msg');
+
+    _0x1a2b_inp['addEventListener']('input', function() {
+        if (_0x1a2b_inp['value']['trim']()) { _0x2b3c_err['classList']['add']('hidden'); _0x1a2b_inp['classList']['remove']('border-rose-500'); }
+    });
+    _0x3c4b_btn['addEventListener']('click', _0x5f4a);
+    _0x1a2b_inp['addEventListener']('keydown', function(_0x1e) { if (_0x1e['key'] === 'Enter') _0x5f4a(); });
+})();
+</script>
+</body>
+</html>
+<!-- Copyright (c) Hyeonji-Cho. All rights reserved. Any unauthorized modification, redistribution, or copying, for commercial or non-commercial purposes, is strictly prohibited. -->
